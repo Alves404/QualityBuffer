@@ -1,15 +1,18 @@
 /**
- * My Quality 4k v2.2 - Content Controller & V12 Media Downloader Bridge (ISOLATED World)
+ * QualityBuffer v2.3.1 - Content Controller & V12 Media Downloader Bridge (ISOLATED World)
+ *
+ * Conceived and architected by Joao Vitor Magalhaes Alves (@Alves404).
+ * AI tools acted exclusively as development and code review assistants under human direction.
  *
  * Responsibilities:
  * 1. Bridges Chrome Extension APIs (chrome.storage, chrome.runtime) with the MAIN
  *    world Page Hook Engine (page-hook.js) via CustomEvents on YouTube.
- * 2. Detects <video> and <source> media streams across web pages and SPA route changes
- *    (V12 location.href watcher), excluding YouTube/googlevideo internal streams for CWS compliance.
+ * 2. Detects <video>, <source>, and passive Performance API media streams across web pages
+ *    and SPA route changes (V12 location.href watcher), excluding YouTube/googlevideo
+ *    internal streams for CWS compliance.
  * 3. Executes 12-worker concurrent HLS (M3U8 / AES-128) downloads in the tab context
  *    so session cookies and signed CDN tokens are preserved natively.
  *
- * Assisted engineering by Gemini 4 Argon (Google Antigravity).
  * License: GPL-3.0
  */
 
@@ -21,14 +24,11 @@
   }
   window.__MQ4K_CONTROLLER_INJECTED__ = true;
 
-  const DEFAULT_CONFIG = {
+  const FALLBACK_DEFAULT_CONFIG = {
     enabled: true,
     targetQuality: 'hd2160',
     stabilityProfile: 'balanced',
-    targetBufferSec: 120,
-    deepPreBuffer: true,
     parallelPrefetch: true,
-    headstartBoost: false,
     blockAV1: true,
     blockHDR60: true,
     block60fps: false,
@@ -37,9 +37,20 @@
     smartDropGuard: true
   };
 
+  const DEFAULT_CONFIG =
+    typeof DownloaderUtils !== 'undefined' && DownloaderUtils && DownloaderUtils.DEFAULT_CONFIG
+      ? DownloaderUtils.DEFAULT_CONFIG
+      : FALLBACK_DEFAULT_CONFIG;
+
   let latestPlayerMetrics = null;
   const reportedUrls = new Set();
   let currentDownloader = null;
+  let activeDownloadState = {
+    active: false,
+    url: null,
+    format: null,
+    progress: null
+  };
   let lastHref = window.location.href;
 
   /**
@@ -208,6 +219,10 @@
       }
     } catch (_) {}
 
+    if (isYouTubeDomain(lower)) {
+      return;
+    }
+
     if (
       lower.includes('.ts') ||
       lower.includes('.m4s') ||
@@ -356,27 +371,66 @@
   }
 
   /**
-   * Scans <video> elements in the DOM. On feed sites (TikTok, Reels, Shorts),
-   * only inspects the active video currently visible on the screen.
+   * Scans <video> elements in the DOM and passively inspects Performance API resource entries
+   * for .m3u8/.mp4/.webm streams on non-YouTube pages (supporting MSE players with blob: src).
    */
   function scanPageVideos() {
     if (isYouTubeDomain(window.location.hostname)) {
       return;
     }
     const videos = document.querySelectorAll('video');
-    if (videos.length === 0) {
-      return;
+    let activeVid = null;
+
+    if (videos.length > 0) {
+      if (isFeedPage() || videos.length > 1) {
+        activeVid = findActiveViewportVideo();
+        if (activeVid) {
+          inspectVideoElement(activeVid, true);
+        }
+      } else {
+        activeVid = videos[0];
+        videos.forEach(function (v) {
+          inspectVideoElement(v, false);
+        });
+      }
     }
 
-    if (isFeedPage() || videos.length > 1) {
-      const activeVid = findActiveViewportVideo();
-      if (activeVid) {
-        inspectVideoElement(activeVid, true);
+    if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
+      try {
+        const entries = performance.getEntriesByType('resource') || [];
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i];
+          if (!entry || typeof entry.name !== 'string') {
+            continue;
+          }
+          const lower = entry.name.toLowerCase();
+          if (
+            lower.includes('googlevideo.com') ||
+            lower.includes('youtube.com') ||
+            lower.includes('youtu.be') ||
+            lower.includes('.ts') ||
+            lower.includes('.m4s') ||
+            lower.includes('seg-') ||
+            lower.includes('fragment') ||
+            lower.includes('chunklist')
+          ) {
+            continue;
+          }
+          const basePath = lower.split('?')[0].split('#')[0];
+          if (
+            basePath.endsWith('.m3u8') ||
+            basePath.endsWith('.mp4') ||
+            basePath.endsWith('.webm') ||
+            lower.includes('.m3u8?') ||
+            lower.includes('.mp4?') ||
+            lower.includes('.webm?')
+          ) {
+            notifyMediaFound(entry.name, activeVid, false);
+          }
+        }
+      } catch (e) {
+        // Ignore Performance API restrictions
       }
-    } else {
-      videos.forEach(function (v) {
-        inspectVideoElement(v, false);
-      });
     }
   }
 
@@ -519,7 +573,7 @@
               playbackErrorDetected: Boolean(video.error || (metrics && metrics.playbackErrorDetected)),
               resolution: res,
               currentQuality: guessedQuality,
-              videoMimeType: (metrics && metrics.videoMimeType && metrics.videoMimeType !== 'unknown') ? metrics.videoMimeType : 'video/webm; codecs="vp09.00.41.08"',
+              videoMimeType: (metrics && metrics.videoMimeType && metrics.videoMimeType !== 'unknown') ? metrics.videoMimeType : 'unknown',
               bufferAheadSec: Number(bufAhead.toFixed(1)),
               dropRatePercent: dropRatePercent,
               dropGuardActive: Boolean(metrics && metrics.dropGuardActive),
@@ -599,12 +653,24 @@
           }
 
           currentDownloader = new HLSDownloader({ concurrency: 12 });
+          activeDownloadState = {
+            active: true,
+            url: url,
+            format: format,
+            progress: { phase: 'starting', percent: 0 }
+          };
 
           currentDownloader
             .download(
               url,
               title || document.title,
               function (progress) {
+                activeDownloadState = {
+                  active: true,
+                  url: url,
+                  format: format,
+                  progress: progress
+                };
                 if (!isExtensionContextValid()) {
                   return;
                 }
@@ -617,6 +683,13 @@
               format
             )
             .then(function (result) {
+              activeDownloadState = {
+                active: false,
+                url: null,
+                format: null,
+                progress: null
+              };
+              currentDownloader = null;
               if (!isExtensionContextValid()) {
                 return;
               }
@@ -627,6 +700,13 @@
               });
             })
             .catch(function (err) {
+              activeDownloadState = {
+                active: false,
+                url: null,
+                format: null,
+                progress: null
+              };
+              currentDownloader = null;
               if (!isExtensionContextValid()) {
                 return;
               }
@@ -641,11 +721,25 @@
           return true;
         }
 
+        if (message.action === 'GET_HLS_DOWNLOAD_STATE') {
+          if (window !== window.top) {
+            return false;
+          }
+          sendResponse(Object.assign({}, activeDownloadState));
+          return true;
+        }
+
         if (message.action === 'CANCEL_HLS_DOWNLOAD') {
           if (currentDownloader) {
             currentDownloader.abort();
             currentDownloader = null;
           }
+          activeDownloadState = {
+            active: false,
+            url: null,
+            format: null,
+            progress: null
+          };
           sendResponse({ success: true, cancelled: true });
           return true;
         }

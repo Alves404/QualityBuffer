@@ -1,7 +1,7 @@
 /**
- * My Quality 4k - Chrome Native UI (Material Design 3 / Google Pixel M3 Expressive)
- * Conceived & architected by Joao Vitor Magalhaes Alves (@Alves404).
- * Assisted implementation by Gemini (Google Antigravity).
+ * QualityBuffer v2.3.1 - Chrome Native UI (Material Design 3 / Chrome WebUI)
+ * Conceived & architected by João Vitor Magalhães Alves (@Alves404).
+ * Assisted implementation by Gemini (Google Antigravity) under human direction.
  * License: GPL-3.0
  */
 
@@ -128,13 +128,12 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(180deg, #1A73E8 0%, #0B57D0 100%);
-  color: #FFFFFF;
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: transform 0.25s var(--md-motion-spring);
 }
 
@@ -235,6 +234,11 @@ body {
 .tab-btn:active {
   background-color: var(--md-state-focus-press);
   transform: scale(0.98);
+}
+
+.tab-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
 }
 
 .tab-btn.active {
@@ -369,6 +373,24 @@ body {
   background-color: var(--md-status-warning);
 }
 
+.drop-guard-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: var(--md-shape-corner-full);
+  background-color: var(--md-status-pending-container);
+  color: var(--md-status-pending);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ==========================================================================
    Quality & Pre-Buffer Control Tonal Card
    ========================================================================== */
@@ -437,8 +459,7 @@ body {
   transition: filter 0.2s var(--md-motion-standard),
               transform 0.15s var(--md-motion-spring),
               background-color 0.2s var(--md-motion-standard),
-              color 0.2s var(--md-motion-standard),
-              box-shadow 0.2s var(--md-motion-standard);
+              color 0.2s var(--md-motion-standard);
 }
 
 .btn-secondary:hover {
@@ -447,6 +468,11 @@ body {
 
 .btn-secondary:active {
   transform: scale(0.96);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
 .btn-secondary .btn-text {
@@ -563,6 +589,11 @@ select option {
 .icon-btn:active {
   background-color: var(--md-state-focus-press);
   transform: scale(0.88);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
 .empty-state {
@@ -683,6 +714,11 @@ select option {
   transform: scale(0.94);
 }
 
+.format-pill-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
 .format-pill-btn.active {
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
@@ -718,6 +754,42 @@ select option {
 .btn-download:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.btn-download:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.btn-cancel-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  background-color: var(--md-status-pending-container);
+  color: var(--md-status-pending);
+  border: none;
+  border-radius: var(--md-shape-corner-full);
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.2s var(--md-motion-standard), transform 0.15s var(--md-motion-spring);
+}
+
+.btn-cancel-download:hover {
+  filter: brightness(0.95);
+}
+
+.btn-cancel-download:active {
+  transform: scale(0.96);
+}
+
+.btn-cancel-download:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
 .progress-container {
@@ -799,6 +871,11 @@ select option {
 .dropdown-toggle-btn:active {
   background-color: var(--md-state-focus-press);
   transform: scale(0.99);
+}
+
+.dropdown-toggle-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
 }
 
 .dropdown-header-left {
@@ -967,6 +1044,12 @@ select option {
   background-color: var(--md-sys-color-on-primary);
 }
 
+.master-switch input:focus-visible + .switch-slider,
+.toggle-control input:focus-visible + .toggle-track {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
 /* ==========================================================================
    About & Credits Tab (Pixel M3 Rounded Cards)
    ========================================================================== */
@@ -1030,4 +1113,15 @@ select option {
 
 .mono-text {
   font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

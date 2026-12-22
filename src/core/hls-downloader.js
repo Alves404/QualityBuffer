@@ -1,13 +1,16 @@
 /**
- * My Quality 4k - V12 HLS (M3U8 / AES-128 / TS) Turbo Downloader Engine
+ * QualityBuffer v2.3.1 - V12 HLS (M3U8 / AES-128 / TS) Turbo Downloader Engine
+ *
+ * Conceived and architected by Joao Vitor Magalhaes Alves (@Alves404).
+ * AI tools assisted with development and code review under human direction.
  *
  * Implements the V12 Async Warm-up & Max Agility architecture:
- * - Automatic highest-bandwidth (#EXT-X-STREAM-INF) stream selection
+ * - Automatic highest-bandwidth (#EXT-X-STREAM-INF) stream selection and audio track detection
+ * - Session-aware fetch with CORS wildcard fallback (same-origin -> omit)
  * - Non-blocking background AES-128 key fetch + WebCrypto CPU import warm-up
  * - 12-connection concurrent worker pool with automatic retry backoff
  * - Periodic main-thread yielding (yieldThread) to prevent frame drops on active videos
  *
- * Assisted engineering by Gemini 4 Argon (Google Antigravity).
  * License: GPL-3.0
  */
 
@@ -29,7 +32,25 @@ class HLSDownloader {
   abort() {
     if (this.abortController) {
       this.abortController.abort();
-      this.isDownloading = false;
+    }
+    this.isDownloading = false;
+  }
+
+  /**
+   * Fetches a resource using same-origin credentials first so authenticated sessions
+   * succeed, falling back to credentials: 'omit' on network/CORS TypeError (e.g. wildcard CDN).
+   * @param {string} url
+   * @param {AbortSignal} [signal]
+   * @returns {Promise<Response>}
+   */
+  async fetchWithSessionFallback(url, signal) {
+    try {
+      return await fetch(url, { credentials: 'same-origin', signal });
+    } catch (err) {
+      if ((err && err.name === 'AbortError') || (signal && signal.aborted)) {
+        throw err;
+      }
+      return await fetch(url, { credentials: 'omit', signal });
     }
   }
 
@@ -60,27 +81,33 @@ class HLSDownloader {
   /**
    * Fetches and imports an AES-128 key into WebCrypto with full Promise + CPU caching (V12 pattern).
    * @param {string} keyUrl
+   * @param {AbortSignal} [signal]
    * @returns {Promise<CryptoKey>}
    */
-  async getImportedCryptoKey(keyUrl) {
+  async getImportedCryptoKey(keyUrl, signal) {
     if (this.cryptoKeyCache.has(keyUrl)) {
       return this.cryptoKeyCache.get(keyUrl);
     }
 
     if (!this.keyCache.has(keyUrl)) {
       const keyPromise = (async () => {
-        const res = await fetch(keyUrl, { credentials: 'omit' });
-        if (!res.ok) {
-          throw new Error(`AES key fetch failed (HTTP ${res.status})`);
+        try {
+          const res = await this.fetchWithSessionFallback(keyUrl, signal);
+          if (!res.ok) {
+            throw new Error(`AES key fetch failed (HTTP ${res.status})`);
+          }
+          const keyBuffer = await res.arrayBuffer();
+          return await crypto.subtle.importKey(
+            'raw',
+            keyBuffer,
+            { name: 'AES-CBC' },
+            false,
+            ['decrypt']
+          );
+        } catch (err) {
+          this.keyCache.delete(keyUrl);
+          throw err;
         }
-        const keyBuffer = await res.arrayBuffer();
-        return await crypto.subtle.importKey(
-          'raw',
-          keyBuffer,
-          { name: 'AES-CBC' },
-          false,
-          ['decrypt']
-        );
       })();
       this.keyCache.set(keyUrl, keyPromise);
     }
@@ -94,11 +121,12 @@ class HLSDownloader {
    * V12 Async Key Warm-up: fires background fetch + WebCrypto importKey for all unique keys
    * without blocking segment workers.
    * @param {string[]} keyUrls
+   * @param {AbortSignal} [signal]
    */
-  preloadKeys(keyUrls) {
+  preloadKeys(keyUrls, signal) {
     keyUrls.forEach((url) => {
       if (url) {
-        this.getImportedCryptoKey(url).catch(() => {
+        this.getImportedCryptoKey(url, signal).catch(() => {
           // Handled on demand by segment worker if retry is needed
         });
       }
@@ -107,44 +135,71 @@ class HLSDownloader {
 
   /**
    * Parses an M3U8 playlist, automatically resolving Master Playlists (#EXT-X-STREAM-INF)
-   * to the highest-bandwidth (highest resolution) variant.
+   * to the highest-bandwidth (highest resolution) variant and detecting #EXT-X-MEDIA audio tracks.
    * @param {string} m3u8Url
    * @param {AbortSignal} [signal]
    */
   async parseM3U8(m3u8Url, signal) {
     let currentUrl = m3u8Url;
-    const res = await fetch(currentUrl, { signal });
+    const res = await this.fetchWithSessionFallback(currentUrl, signal);
     if (!res.ok) {
       throw new Error(`Failed to fetch M3U8 (HTTP ${res.status})`);
     }
     let text = await res.text();
+    let audioPlaylistUrl = null;
 
     await DownloaderUtils.yieldThread();
 
     if (text.includes('#EXT-X-STREAM-INF')) {
+      const masterUrl = currentUrl;
       const lines = text.split('\n');
       let bestBandwidth = -1;
       let bestPath = '';
+      let firstPath = '';
+      let defaultAudioPath = '';
+      let firstAudioPath = '';
 
       for (let i = 0; i < lines.length; i += 1) {
         const line = lines[i].trim();
-        if (line.includes('#EXT-X-STREAM-INF')) {
+        if (line.startsWith('#EXT-X-MEDIA:') && /TYPE=AUDIO\b/i.test(line)) {
+          const uriMatch = line.match(/URI="([^"]+)"/);
+          if (uriMatch && uriMatch[1]) {
+            if (!firstAudioPath) {
+              firstAudioPath = uriMatch[1];
+            }
+            if (/DEFAULT=YES\b/i.test(line) && !defaultAudioPath) {
+              defaultAudioPath = uriMatch[1];
+            }
+          }
+        } else if (line.includes('#EXT-X-STREAM-INF')) {
           const match = line.match(/BANDWIDTH=(\d+)/);
           const bandwidth = match ? parseInt(match[1], 10) : 0;
           let j = i + 1;
           while (j < lines.length && (lines[j].trim().startsWith('#') || lines[j].trim() === '')) {
             j += 1;
           }
-          if (j < lines.length && bandwidth > bestBandwidth) {
-            bestBandwidth = bandwidth;
-            bestPath = lines[j].trim();
+          if (j < lines.length) {
+            const candidatePath = lines[j].trim();
+            if (candidatePath && !firstPath) {
+              firstPath = candidatePath;
+            }
+            if (candidatePath && bandwidth > bestBandwidth) {
+              bestBandwidth = bandwidth;
+              bestPath = candidatePath;
+            }
           }
         }
       }
 
-      if (bestPath) {
-        currentUrl = DownloaderUtils.resolveSecureUrl(bestPath, currentUrl);
-        const subRes = await fetch(currentUrl, { signal });
+      const selectedAudioPath = defaultAudioPath || firstAudioPath;
+      if (selectedAudioPath) {
+        audioPlaylistUrl = DownloaderUtils.resolveSecureUrl(selectedAudioPath, masterUrl);
+      }
+
+      const chosenPath = bestPath || firstPath;
+      if (chosenPath) {
+        currentUrl = DownloaderUtils.resolveSecureUrl(chosenPath, masterUrl);
+        const subRes = await this.fetchWithSessionFallback(currentUrl, signal);
         if (!subRes.ok) {
           throw new Error(`Failed to fetch media playlist (HTTP ${subRes.status})`);
         }
@@ -201,6 +256,7 @@ class HLSDownloader {
 
     return {
       currentPlaylistUrl: currentUrl,
+      audioPlaylistUrl,
       initSegmentUrl,
       segments,
       uniqueKeyUrls: Array.from(uniqueKeyUrls)
@@ -208,7 +264,7 @@ class HLSDownloader {
   }
 
   /**
-   * Downloads, decrypts, and assembles an HLS stream into a local MP4 or MP3 file.
+   * Downloads, decrypts, and assembles an HLS stream into a local media file.
    * @param {string} m3u8Url
    * @param {string} [title="video"]
    * @param {(progress: object) => void} [onProgress]
@@ -223,7 +279,18 @@ class HLSDownloader {
       onProgress({ stage: 'parsing', percent: 1, text: 'Mapping HLS stream...' });
       await DownloaderUtils.yieldThread();
 
-      const parsed = await this.parseM3U8(m3u8Url, signal);
+      let parsed = await this.parseM3U8(m3u8Url, signal);
+      let usingAudioTrack = false;
+
+      if (format === 'mp3' && parsed.audioPlaylistUrl) {
+        onProgress({ stage: 'parsing', percent: 2, text: 'Mapping HLS audio track...' });
+        const audioParsed = await this.parseM3U8(parsed.audioPlaylistUrl, signal);
+        if (audioParsed && audioParsed.segments && audioParsed.segments.length > 0) {
+          parsed = audioParsed;
+          usingAudioTrack = true;
+        }
+      }
+
       const { initSegmentUrl, segments, uniqueKeyUrls } = parsed;
 
       if (segments.length === 0) {
@@ -232,14 +299,14 @@ class HLSDownloader {
 
       // V12 Non-Blocking Async Key Warm-up
       if (uniqueKeyUrls.length > 0) {
-        this.preloadKeys(uniqueKeyUrls);
+        this.preloadKeys(uniqueKeyUrls, signal);
       }
 
       const finalBuffers = [];
 
       if (initSegmentUrl) {
         onProgress({ stage: 'init', percent: 2, text: 'Fetching initialization header...' });
-        const initRes = await fetch(initSegmentUrl, { credentials: 'omit', signal });
+        const initRes = await this.fetchWithSessionFallback(initSegmentUrl, signal);
         if (!initRes.ok) {
           throw new Error(`Initialization segment failed (HTTP ${initRes.status})`);
         }
@@ -267,7 +334,7 @@ class HLSDownloader {
               throw new Error('Download cancelled by user.');
             }
             try {
-              const res = await fetch(seg.url, { credentials: 'omit', signal });
+              const res = await this.fetchWithSessionFallback(seg.url, signal);
               if (!res.ok) {
                 throw new Error(`HTTP ${res.status}`);
               }
@@ -275,6 +342,9 @@ class HLSDownloader {
               break;
             } catch (err) {
               lastError = err;
+              if (signal.aborted || (err && err.name === 'AbortError')) {
+                throw new Error('Download cancelled by user.');
+              }
               if (attempt < this.maxRetries) {
                 await new Promise((r) => setTimeout(r, 500 * attempt));
               }
@@ -288,7 +358,7 @@ class HLSDownloader {
           }
 
           if (seg.keyUrl) {
-            const cryptoKey = await this.getImportedCryptoKey(seg.keyUrl);
+            const cryptoKey = await this.getImportedCryptoKey(seg.keyUrl, signal);
             buffer = await this.decryptSegment(buffer, cryptoKey, seg.sequence, seg.ivHex);
           }
 
@@ -324,11 +394,27 @@ class HLSDownloader {
         throw new Error('Download cancelled.');
       }
 
-      const isMp3 = format === 'mp3';
+      let mimeType = 'video/mp4';
+      let fileExt = '.mp4';
+      let assembleLabel = 'Assembling MP4 container...';
+
+      if (format === 'mp3' && usingAudioTrack) {
+        const firstSegUrl = segments[0] && segments[0].url ? segments[0].url.toLowerCase() : '';
+        if (firstSegUrl.includes('.mp3')) {
+          mimeType = 'audio/mpeg';
+          fileExt = '.mp3';
+          assembleLabel = 'Assembling MP3 audio...';
+        } else {
+          mimeType = 'audio/mp4';
+          fileExt = '.m4a';
+          assembleLabel = 'Assembling M4A audio...';
+        }
+      }
+
       onProgress({
         stage: 'assembling',
         percent: 99,
-        text: isMp3 ? 'Assembling MP3 audio...' : 'Assembling MP4 container...'
+        text: assembleLabel
       });
       await DownloaderUtils.yieldThread();
 
@@ -338,10 +424,9 @@ class HLSDownloader {
         }
       }
 
-      const mimeType = isMp3 ? 'audio/mpeg' : 'video/mp4';
-      const fileExt = isMp3 ? '.mp3' : '.mp4';
       const blob = new Blob(finalBuffers, { type: mimeType });
-      const safeName = DownloaderUtils.sanitizeFilename(title, isMp3 ? 'Audio' : 'Video') + fileExt;
+      const safeName =
+        DownloaderUtils.sanitizeFilename(title, usingAudioTrack ? 'Audio' : 'Video') + fileExt;
       const downloadUrl = URL.createObjectURL(blob);
 
       const link = document.createElement('a');
@@ -356,7 +441,6 @@ class HLSDownloader {
       }, 30000);
 
       onProgress({ stage: 'completed', percent: 100, text: 'Download complete!' });
-      this.isDownloading = false;
 
       return {
         success: true,
@@ -364,9 +448,11 @@ class HLSDownloader {
         size: blob.size
       };
     } catch (error) {
-      this.isDownloading = false;
       onProgress({ stage: 'error', percent: 0, text: `Error: ${error.message}` });
       throw error;
+    } finally {
+      this.isDownloading = false;
+      this.abortController = null;
     }
   }
 }

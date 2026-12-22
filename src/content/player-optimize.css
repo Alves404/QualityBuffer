@@ -1,5 +1,8 @@
 /**
- * My Quality 4k v2.0 - Hardware Compositor & GPU Optimization Styles
+ * QualityBuffer v2.3.1 - Hardware Compositor & GPU Optimization Styles
+ *
+ * Conceived and architected by Joao Vitor Magalhaes Alves (@Alves404).
+ * AI tools acted exclusively as development and code review assistants under human direction.
  *
  * Reduces GPU composition overhead during 4K (2160p) playback on low-to-mid-range
  * graphics cards (e.g., 4 GB VRAM) by disabling background canvas blur shaders
@@ -27,7 +30,7 @@ html[data-mq4k-ambient-off="true"] .ytp-ce-element {
 }
 
 /* Promote 4K video element to dedicated GPU overlay plane without size containment side-effects */
-.html5-video-player video.html5-main-video {
+html[data-mq4k-enabled="true"] .html5-video-player video.html5-main-video {
   will-change: transform;
   transform: translateZ(0);
   backface-visibility: hidden;

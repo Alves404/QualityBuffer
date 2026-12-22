@@ -1,11 +1,12 @@
 /**
- * My Quality 4k v2.2 - Popup Controller, V12 Downloader UI & Zero-Overhead Multi-Language Engine
+ * QualityBuffer v2.3.1 - Popup Controller, V12 Downloader UI & Zero-Overhead Multi-Language Engine
  *
+ * Conceived & architected by João Vitor Magalhães Alves (@Alves404).
  * Uses a static frozen in-memory dictionary (PT / EN / ES) with O(1) lookups
  * and single-pass DOM binding so multi-language support adds zero runtime
  * latency or memory overhead to video playback.
  *
- * Assisted engineering by Gemini 4 Argon (Google Antigravity).
+ * Assisted engineering by Gemini 4 Argon (Google Antigravity) under human direction.
  * License: GPL-3.0
  */
 
@@ -63,8 +64,8 @@
   const I18N_DICT = Object.freeze({
     pt: Object.freeze({
       tabControls: 'Controles',
-      tabAbout: 'Sobre & Creditos',
-      metricResLabel: 'Resolucao / Stream',
+      tabAbout: 'Sobre & Créditos',
+      metricResLabel: 'Resolução / Stream',
       metricWaiting: 'Aguardando...',
       metricBufLabel: 'Buffer & Estabilidade',
       labelTargetQuality: 'Qualidade Alvo do Player',
@@ -72,51 +73,53 @@
       optQ2160: '2160p (4K Ultra HD) - Recomendado',
       optQ1440: '1440p (2K Quad HD)',
       optQ1080: '1080p (Full HD)',
-      optQAuto: 'Automatico (Apenas Otimizar Codec/Estabilidade)',
-      labelBufferHorizon: 'Perfil de Estabilidade de Reproducao',
-      optBuf120: 'Equilibrado (VP9 Hardware + Protecao Auto - Recomendado)',
-      optBuf180: 'Priorizar Qualidade (Manter Resolucao Alvo)',
-      optBuf60: 'Economia de GPU & Rede (30fps + Step-Down Rapido)',
+      optQAuto: 'Automático (Apenas Otimizar Codec/Estabilidade)',
+      labelBufferHorizon: 'Perfil de Estabilidade de Reprodução',
+      optBuf120: 'Equilibrado (VP9 Hardware + Proteção Auto - Recomendado)',
+      optBuf180: 'Priorizar Qualidade (Manter Resolução Alvo)',
+      optBuf60: 'Economia de GPU & Rede (30fps + Step-Down Rápido)',
       dropdownTitle: 'Funcionalidades',
       activeCountSuffix: 'ativos',
-      featPrefetchTitle: 'Warm-up Passivo de Conexao CDN',
-      featPrefetchDesc: 'Pre-aquece nos de midia googlevideo.com via PerformanceObserver (dns-prefetch e preconnect).',
+      featPrefetchTitle: 'Warm-up Passivo de Conexão CDN',
+      featPrefetchDesc: 'Pré-aquece nós de mídia googlevideo.com via PerformanceObserver (dns-prefetch e preconnect).',
       featAv1Title: 'Preferir VP9 Hardware sobre AV1',
-      featAv1Desc: 'Orienta o MediaCapabilities para decodificacao VP9 na GPU sem quebrar videos exclusivos em AV1.',
+      featAv1Desc: 'Orienta o MediaCapabilities para decodificação VP9 na GPU sem quebrar vídeos exclusivos em AV1.',
       featHdrTitle: 'Preferir SDR 8-bit sobre HDR 10-bit',
-      featHdrDesc: 'Evita sobrecarga de tonemapping em GPUs de 4 GB VRAM mantendo resolucao 2160p fluida.',
-      featFpsTitle: 'Preferir Streams a 30fps (Alivio de GPU)',
-      featFpsDesc: 'Desprioriza 60fps no MediaCapabilities para reduzir pela metade a carga de decodificacao em PCs modestos.',
-      featMseTitle: 'Recuperacao Conservadora de Micro-Gaps MSE',
-      featMseDesc: 'Avanca lacunas de tempo no SourceBuffer apenas apos travamentos reais de multiplos segundos.',
+      featHdrDesc: 'Evita sobrecarga de tonemapping em GPUs de 4 GB VRAM mantendo resolução 2160p fluida.',
+      featFpsTitle: 'Preferir Streams a 30fps (Alívio de GPU)',
+      featFpsDesc: 'Desprioriza 60fps no MediaCapabilities para reduzir pela metade a carga de decodificação em PCs modestos.',
+      featMseTitle: 'Recuperação Conservadora de Micro-Gaps MSE',
+      featMseDesc: 'Avança lacunas de tempo no SourceBuffer apenas após travamentos reais de múltiplos segundos.',
       featAmbientTitle: 'Desativar Modo Ambiente (Economia de GPU)',
-      featAmbientDesc: 'Remove o canvas de iluminacao desfocada do YouTube para liberar VRAM e GPU.',
-      featDropTitle: 'Protecao Adaptativa de Queda e Rebuffer',
-      featDropDesc: 'Reduz 1 nivel de resolucao automaticamente se houver perda severa de quadros ou engasgos repetidos.',
-      dlSectionTitle: 'Download de Video',
-      dlEmptyTitle: 'Nenhum video detectado',
-      dlEmptyDesc: 'Inicie a reproducao de um video nesta aba para capturar streams HLS (M3U8 / AES-128) ou MP4/WebM automaticamente.',
-      dlBtnDownload: 'Baixar Video',
+      featAmbientDesc: 'Remove o canvas de iluminação desfocada do YouTube para liberar VRAM e GPU.',
+      featDropTitle: 'Proteção Adaptativa de Queda e Rebuffer',
+      featDropDesc: 'Reduz 1 nível de resolução automaticamente se houver perda severa de quadros ou engasgos repetidos.',
+      dlSectionTitle: 'Download de Vídeo',
+      dlEmptyTitle: 'Nenhum vídeo detectado',
+      dlEmptyDesc: 'Inicie a reprodução de um vídeo nesta aba para capturar streams HLS (M3U8 / AES-128) ou MP4/WebM automaticamente.',
+      dlBtnDownload: 'Baixar Vídeo',
       dlBtnDownloading: 'Acelerando MP4...',
       dlBtnSending: 'Enviando ao Chrome...',
-      dlBtnSaved: 'Concluido com Sucesso!',
+      dlBtnSaved: 'Concluído com Sucesso!',
       dlBtnRetry: 'Tentar Novamente',
       dlBtnDownloadAgain: 'Baixar Novamente',
-      dlErrRefresh: 'Atualize a pagina (F5) para ativar o assistente de download nesta aba.',
+      dlBtnCancel: 'Cancelar',
+      dlErrRefresh: 'Atualize a página (F5) para ativar o assistente de download nesta aba.',
       aboutArchTitle: 'Arquitetura & Engenharia Humana v2.3.1',
-      aboutArchBody: 'Idealizado, projetado e arquitetado por Joao Vitor Magalhaes Alves (Google Student Ambassador 2026). O QualityBuffer otimiza a reproducao 4K/HD no YouTube usando preferencia nao-destrutiva de hardware VP9 via MediaCapabilities, controle oficial de qualidade Ad-Safe, protecao adaptativa contra queda de quadros e o motor V12 de 12 conexoes para download de videos HLS (M3U8 / AES-128) e MP4 em sites externos.',
+      aboutArchBody: 'Idealizado, projetado e arquitetado por João Vitor Magalhães Alves (Google Student Ambassador 2026). O QualityBuffer otimiza a reprodução 4K/HD no YouTube usando preferência não-destrutiva de hardware VP9 via MediaCapabilities, controle oficial de qualidade Ad-Safe, proteção adaptativa contra queda de quadros e o motor V12 de 12 conexões para download de vídeos HLS (M3U8 / AES-128) e MP4 em sites externos.',
       aboutAiTitle: 'Nota de Desenvolvimento Assistido por IA (Gemini 4 Argon)',
-      aboutAiBody: 'Este software foi concebido, arquitetado e direcionado por seu autor humano (Joao Vitor Magalhaes Alves). A implementacao tecnica dos modulos, otimizacoes de baixo nivel e documentacao contaram com o auxilio do assistente de programacao por IA Gemini 4 Argon (Google Antigravity), sob supervisao e diretrizes humanas.',
-      aboutCreditsTitle: 'Creditos, Autoria e Licenca',
-      creditAuthor: 'Autor Idealizador, Arquiteto de Software e Mantenedor: Joao Vitor Magalhaes Alves — Google Student Ambassador 2026',
-      creditRepo: 'Repositorio Oficial no GitHub:',
-      creditAi: 'Desenvolvimento Assistido por IA: Gemini 4 Argon (Google Antigravity) — Assistente de programacao para implementacao tecnica e otimizacoes sob direcao humana.',
-      creditI18n: 'Idiomas Suportados (Zero-Overhead): English (EN - Padrao), Portugues (PT) e Espanol (ES) com deteccao automatica do navegador.',
-      creditLicense: 'Licenca Open Source: GNU General Public License v3.0 (GPL-3.0 Copyleft) — Codigo 100% aberto, livre e auditavel.',
-      creditVersion: 'Versao: 2.3.1 (Manifest V3 — Motor VP9 Hardware Seguro, Estabilidade Adaptativa & Downloader V12 HLS/MP4).',
-      tooltipApplied: 'Verde: Alteracoes aplicadas',
-      tooltipPending: 'Vermelho: Alteracoes nao aplicadas (clique em Aplicar Agora)',
-      codecDefault: 'VP9 SDR (Padrao)',
+      aboutAiBody: 'Este software foi concebido, arquitetado e direcionado por seu autor humano (João Vitor Magalhães Alves). A implementação técnica dos módulos, otimizações de baixo nível e documentação contaram com o auxílio do assistente de programação por IA Gemini 4 Argon (Google Antigravity), sob supervisão e diretrizes humanas.',
+      aboutCreditsTitle: 'Créditos, Autoria e Licença',
+      creditAuthor: 'Autor Idealizador, Arquiteto de Software e Mantenedor: João Vitor Magalhães Alves — Google Student Ambassador 2026',
+      creditRepo: 'Repositório Oficial no GitHub:',
+      creditAi: 'Desenvolvimento Assistido por IA: Gemini 4 Argon (Google Antigravity) — Assistente de programação para implementação técnica e otimizações sob direção humana.',
+      creditI18n: 'Idiomas Suportados (Zero-Overhead): English (EN - Padrão), Português (PT) e Español (ES) com detecção automática do navegador.',
+      creditLicense: 'Licença Open Source: GNU General Public License v3.0 (GPL-3.0 Copyleft) — Código 100% aberto, livre e auditável.',
+      creditVersion: 'Versão: 2.3.1 (Manifest V3 — Motor VP9 Hardware Seguro, Estabilidade Adaptativa & Downloader V12 HLS/MP4).',
+      tooltipApplied: 'Verde: Alterações aplicadas',
+      tooltipPending: 'Vermelho: Alterações não aplicadas (clique em Aplicar Agora)',
+      codecUnknown: 'N/A',
+      dropGuardChip: 'Drop Guard',
       metricPaused: 'Pausado',
       metricIdle: 'Inativo',
       formatVideo: 'Vídeo (MP4)',
@@ -167,21 +170,23 @@
       dlBtnSaved: 'Completed Successfully!',
       dlBtnRetry: 'Retry Download',
       dlBtnDownloadAgain: 'Download Again',
+      dlBtnCancel: 'Cancel',
       dlErrRefresh: 'Refresh the page (F5) to activate the download assistant on this tab.',
       aboutArchTitle: 'Human Architecture & System Design v2.3.1',
-      aboutArchBody: 'Conceived, engineered, and architected by Joao Vitor Magalhaes Alves (Google Student Ambassador 2026). QualityBuffer optimizes 4K/HD YouTube playback using non-destructive MediaCapabilities hardware VP9 preference, ad-safe official player quality control, adaptive frame-drop protection, and the V12 12-worker HLS (M3U8 / AES-128) & MP4 web video downloader.',
+      aboutArchBody: 'Conceived, engineered, and architected by João Vitor Magalhães Alves (Google Student Ambassador 2026). QualityBuffer optimizes 4K/HD YouTube playback using non-destructive MediaCapabilities hardware VP9 preference, ad-safe official player quality control, adaptive frame-drop protection, and the V12 12-worker HLS (M3U8 / AES-128) & MP4 web video downloader.',
       aboutAiTitle: 'AI-Assisted Development Notice (Gemini 4 Argon)',
-      aboutAiBody: 'This software was conceived, architected, and directed by its human author (Joao Vitor Magalhaes Alves). The technical implementation, optimizations, and documentation were assisted by Gemini 4 Argon (Google Antigravity) acting strictly as an AI programming assistant under direct human supervision.',
+      aboutAiBody: 'This software was conceived, architected, and directed by its human author (João Vitor Magalhães Alves). The technical implementation, optimizations, and documentation were assisted by Gemini 4 Argon (Google Antigravity) acting strictly as an AI programming assistant under direct human supervision.',
       aboutCreditsTitle: 'Credits, Authorship & License',
-      creditAuthor: 'Creator, Software Architect & Maintainer: Joao Vitor Magalhaes Alves — Google Student Ambassador 2026',
+      creditAuthor: 'Creator, Software Architect & Maintainer: João Vitor Magalhães Alves — Google Student Ambassador 2026',
       creditRepo: 'Official Open Source Repository:',
       creditAi: 'AI-Assisted Development: Gemini 4 Argon (Google Antigravity) — Coding assistant for implementation, optimizations, and documentation under human direction.',
-      creditI18n: 'Supported Languages (Zero-Overhead): English (EN - Default), Portugues (PT), and Espanol (ES) with automatic browser detection.',
+      creditI18n: 'Supported Languages (Zero-Overhead): English (EN - Default), Português (PT), and Español (ES) with automatic browser detection.',
       creditLicense: 'Open Source License: GNU General Public License v3.0 (GPL-3.0 Copyleft) — 100% free, open, and auditable source code.',
       creditVersion: 'Version: 2.3.1 (Manifest V3 — Safe Hardware VP9 Engine, Adaptive Stability Guard & V12 HLS/MP4 Downloader).',
       tooltipApplied: 'Green: Changes applied',
       tooltipPending: 'Red: Unapplied changes (click Apply Now)',
-      codecDefault: 'VP9 SDR (Default)',
+      codecUnknown: 'N/A',
+      dropGuardChip: 'Drop Guard',
       metricPaused: 'Paused',
       metricIdle: 'Idle',
       formatVideo: 'Video (MP4)',
@@ -193,8 +198,8 @@
     }),
     es: Object.freeze({
       tabControls: 'Controles',
-      tabAbout: 'Acerca y Creditos',
-      metricResLabel: 'Resolucion / Stream',
+      tabAbout: 'Acerca y Créditos',
+      metricResLabel: 'Resolución / Stream',
       metricWaiting: 'Esperando...',
       metricBufLabel: 'Buffer y Estabilidad',
       labelTargetQuality: 'Calidad Objetivo del Reproductor',
@@ -202,51 +207,53 @@
       optQ2160: '2160p (4K Ultra HD) - Recomendado',
       optQ1440: '1440p (2K Quad HD)',
       optQ1080: '1080p (Full HD)',
-      optQAuto: 'Automatico (Solo Optimizar Codec/Estabilidad)',
-      labelBufferHorizon: 'Perfil de Estabilidad de Reproduccion',
-      optBuf120: 'Equilibrado (VP9 Hardware + Proteccion Auto - Recomendado)',
-      optBuf180: 'Priorizar Calidad (Mantener Resolucion Objetivo)',
-      optBuf60: 'Ahorro de GPU y Red (30fps + Step-Down Rapido)',
+      optQAuto: 'Automático (Solo Optimizar Codec/Estabilidad)',
+      labelBufferHorizon: 'Perfil de Estabilidad de Reproducción',
+      optBuf120: 'Equilibrado (VP9 Hardware + Protección Auto - Recomendado)',
+      optBuf180: 'Priorizar Calidad (Mantener Resolución Objetivo)',
+      optBuf60: 'Ahorro de GPU y Red (30fps + Step-Down Rápido)',
       dropdownTitle: 'Funcionalidades',
       activeCountSuffix: 'activos',
-      featPrefetchTitle: 'Warm-up Pasivo de Conexion CDN',
-      featPrefetchDesc: 'Pre-calienta nodos de medios googlevideo.com via PerformanceObserver (dns-prefetch y preconnect).',
+      featPrefetchTitle: 'Warm-up Pasivo de Conexión CDN',
+      featPrefetchDesc: 'Pre-calienta nodos de medios googlevideo.com vía PerformanceObserver (dns-prefetch y preconnect).',
       featAv1Title: 'Preferir VP9 Hardware sobre AV1',
-      featAv1Desc: 'Orienta MediaCapabilities hacia decodificacion VP9 en GPU sin romper videos exclusivos en AV1.',
+      featAv1Desc: 'Orienta MediaCapabilities hacia decodificación VP9 en GPU sin romper videos exclusivos en AV1.',
       featHdrTitle: 'Preferir SDR 8-bit sobre HDR 10-bit',
       featHdrDesc: 'Evita la sobrecarga de tonemapping en GPUs de 4 GB VRAM manteniendo 2160p fluido.',
       featFpsTitle: 'Preferir Streams a 30fps (Alivio de GPU)',
-      featFpsDesc: 'Desprioriza 60fps en MediaCapabilities para reducir a la mitad la carga de decodificacion en PCs modestos.',
-      featMseTitle: 'Recuperacion Conservadora de Micro-Gaps MSE',
+      featFpsDesc: 'Desprioriza 60fps en MediaCapabilities para reducir a la mitad la carga de decodificación en PCs modestos.',
+      featMseTitle: 'Recuperación Conservadora de Micro-Gaps MSE',
       featMseDesc: 'Avanza brechas de tiempo en el SourceBuffer solo tras pausas reales de varios segundos.',
       featAmbientTitle: 'Desactivar Modo Ambiente (Ahorro de GPU)',
-      featAmbientDesc: 'Elimina el canvas de iluminacion difuminada de YouTube para liberar VRAM y GPU.',
-      featDropTitle: 'Proteccion Adaptativa de Caida y Rebuffer',
-      featDropDesc: 'Reduce 1 nivel de resolucion automaticamente si hay perdida severa de cuadros o pausas repetidas.',
+      featAmbientDesc: 'Elimina el canvas de iluminación difuminada de YouTube para liberar VRAM y GPU.',
+      featDropTitle: 'Protección Adaptativa de Caída y Rebuffer',
+      featDropDesc: 'Reduce 1 nivel de resolución automáticamente si hay pérdida severa de cuadros o pausas repetidas.',
       dlSectionTitle: 'Descarga de Video',
-      dlEmptyTitle: 'Ningun video detectado',
-      dlEmptyDesc: 'Inicie la reproduccion de un video en esta pestana para capturar streams HLS (M3U8 / AES-128) o MP4/WebM automaticamente.',
+      dlEmptyTitle: 'Ningún video detectado',
+      dlEmptyDesc: 'Inicie la reproducción de un video en esta pestaña para capturar streams HLS (M3U8 / AES-128) o MP4/WebM automáticamente.',
       dlBtnDownload: 'Descargar Video',
       dlBtnDownloading: 'Acelerando MP4...',
       dlBtnSending: 'Enviando a Chrome...',
-      dlBtnSaved: 'Completado con Exito!',
+      dlBtnSaved: '¡Completado con Éxito!',
       dlBtnRetry: 'Reintentar',
       dlBtnDownloadAgain: 'Descargar de Nuevo',
-      dlErrRefresh: 'Actualice la pagina (F5) para activar el asistente de descarga en esta pestana.',
-      aboutArchTitle: 'Arquitectura & Ingenieria Humana v2.3.1',
-      aboutArchBody: 'Ideado, disenado y arquitectado por Joao Vitor Magalhaes Alves (Google Student Ambassador 2026). QualityBuffer optimiza la reproduccion 4K/HD en YouTube mediante preferencia no destructiva de hardware VP9 en MediaCapabilities, control oficial de calidad Ad-Safe, proteccion adaptativa contra caida de cuadros y el motor V12 de 12 conexiones para descarga de videos HLS (M3U8 / AES-128) y MP4.',
+      dlBtnCancel: 'Cancelar',
+      dlErrRefresh: 'Actualice la página (F5) para activar el asistente de descarga en esta pestaña.',
+      aboutArchTitle: 'Arquitectura e Ingeniería Humana v2.3.1',
+      aboutArchBody: 'Ideado, diseñado y arquitectado por João Vitor Magalhães Alves (Google Student Ambassador 2026). QualityBuffer optimiza la reproducción 4K/HD en YouTube mediante preferencia no destructiva de hardware VP9 en MediaCapabilities, control oficial de calidad Ad-Safe, protección adaptativa contra caída de cuadros y el motor V12 de 12 conexiones para descarga de videos HLS (M3U8 / AES-128) y MP4.',
       aboutAiTitle: 'Nota de Desarrollo Asistido por IA (Gemini 4 Argon)',
-      aboutAiBody: 'Este software fue concebido, arquitectado y dirigido por su autor humano (Joao Vitor Magalhaes Alves). La implementacion tecnica, optimizaciones y documentacion contaron con la asistencia de la herramienta de programacion por IA Gemini 4 Argon (Google Antigravity) bajo supervision y directrices humanas.',
-      aboutCreditsTitle: 'Creditos, Autoria y Licencia',
-      creditAuthor: 'Autor Creador, Arquitecto de Software y Mantenedor: Joao Vitor Magalhaes Alves — Google Student Ambassador 2026',
+      aboutAiBody: 'Este software fue concebido, arquitectado y dirigido por su autor humano (João Vitor Magalhães Alves). La implementación técnica, optimizaciones y documentación contaron con la asistencia de la herramienta de programación por IA Gemini 4 Argon (Google Antigravity) bajo supervisión y directrices humanas.',
+      aboutCreditsTitle: 'Créditos, Autoría y Licencia',
+      creditAuthor: 'Autor Creador, Arquitecto de Software y Mantenedor: João Vitor Magalhães Alves — Google Student Ambassador 2026',
       creditRepo: 'Repositorio Oficial en GitHub:',
-      creditAi: 'Desarrollo Asistido por IA: Gemini 4 Argon (Google Antigravity) — Asistente de programacion para implementacion tecnica y optimizaciones bajo direccion humana.',
-      creditI18n: 'Idiomas Soportados (Zero-Overhead): English (EN - Predeterminado), Portugues (PT) y Espanol (ES) con deteccion automatica del navegador.',
-      creditLicense: 'Licencia Open Source: GNU General Public License v3.0 (GPL-3.0 Copyleft) — Codigo 100% abierto, libre y auditable.',
-      creditVersion: 'Version: 2.3.1 (Manifest V3 — Motor VP9 Hardware Seguro, Estabilidad Adaptativa y Descargador V12 HLS/MP4).',
+      creditAi: 'Desarrollo Asistido por IA: Gemini 4 Argon (Google Antigravity) — Asistente de programación para implementación técnica y optimizaciones bajo dirección humana.',
+      creditI18n: 'Idiomas Soportados (Zero-Overhead): English (EN - Predeterminado), Português (PT) y Español (ES) con detección automática del navegador.',
+      creditLicense: 'Licencia Open Source: GNU General Public License v3.0 (GPL-3.0 Copyleft) — Código 100% abierto, libre y auditable.',
+      creditVersion: 'Versión: 2.3.1 (Manifest V3 — Motor VP9 Hardware Seguro, Estabilidad Adaptativa y Descargador V12 HLS/MP4).',
       tooltipApplied: 'Verde: Cambios aplicados',
       tooltipPending: 'Rojo: Cambios no aplicados (clic en Aplicar Ahora)',
-      codecDefault: 'VP9 SDR (Predeterminado)',
+      codecUnknown: 'N/A',
+      dropGuardChip: 'Drop Guard',
       metricPaused: 'Pausado',
       metricIdle: 'Inactivo',
       formatVideo: 'Video (MP4)',
@@ -258,23 +265,26 @@
     })
   });
 
-  const DEFAULT_CONFIG = {
-    enabled: true,
+  const BASE_DEFAULT_CONFIG =
+    typeof DownloaderUtils !== 'undefined' && DownloaderUtils && DownloaderUtils.DEFAULT_CONFIG
+      ? DownloaderUtils.DEFAULT_CONFIG
+      : {
+          enabled: true,
+          targetQuality: 'hd2160',
+          stabilityProfile: 'balanced',
+          parallelPrefetch: true,
+          blockAV1: true,
+          blockHDR60: true,
+          block60fps: false,
+          stabilizeBuffer: true,
+          disableAmbientMode: true,
+          smartDropGuard: true
+        };
+
+  const DEFAULT_CONFIG = Object.assign({}, BASE_DEFAULT_CONFIG, {
     lang: detectBrowserLanguage(),
-    userSelectedLang: null,
-    targetQuality: 'hd2160',
-    stabilityProfile: 'balanced',
-    targetBufferSec: 120,
-    deepPreBuffer: true,
-    parallelPrefetch: true,
-    headstartBoost: false,
-    blockAV1: true,
-    blockHDR60: true,
-    block60fps: false,
-    stabilizeBuffer: true,
-    disableAmbientMode: true,
-    smartDropGuard: true
-  };
+    userSelectedLang: null
+  });
 
   const QUALITY_LABELS = {
     highres: '4320p (8K)',
@@ -294,7 +304,6 @@
   let appliedConfig = Object.assign({}, DEFAULT_CONFIG);
   let currentConfig = Object.assign({}, DEFAULT_CONFIG);
   let lastDashboardData = null;
-  let lastNetworkSummary = null;
   let activeTabInfo = null;
   let lastMediaCount = -1;
   const activeDownloads = new Map();
@@ -306,7 +315,6 @@
   const elSelectQuality = document.getElementById('select-quality');
   const elSelectBufferTarget = document.getElementById('select-buffer-target');
   const elBtnForceNow = document.getElementById('btn-force-now');
-  const elApplyStatusSwitch = document.getElementById('apply-status-switch');
 
   const elFeaturesDropdown = document.getElementById('features-dropdown');
   const elBtnFeaturesDropdown = document.getElementById('btn-features-dropdown');
@@ -323,6 +331,7 @@
   const elMetricResolution = document.getElementById('metric-resolution');
   const elMetricCodec = document.getElementById('metric-codec');
   const elMetricBuffer = document.getElementById('metric-buffer');
+  const elDropGuardBadge = document.getElementById('drop-guard-badge');
   const elBufferBarFill = document.getElementById('buffer-bar-fill');
 
   const elDownloaderTabHost = document.getElementById('downloader-tab-host');
@@ -426,11 +435,13 @@
         const targetId = btn.getAttribute('data-tab');
         buttons.forEach(function (b) {
           b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
         });
         panels.forEach(function (p) {
           p.classList.remove('active');
         });
         btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
         const targetPanel = document.getElementById(targetId);
         if (targetPanel) {
           targetPanel.classList.add('active');
@@ -546,18 +557,6 @@
         elBtnForceNow.title = t('tooltipPending');
       }
     }
-
-    if (elApplyStatusSwitch) {
-      if (isApplied) {
-        elApplyStatusSwitch.classList.remove('is-pending');
-        elApplyStatusSwitch.classList.add('is-applied');
-        elApplyStatusSwitch.title = t('tooltipApplied');
-      } else {
-        elApplyStatusSwitch.classList.remove('is-applied');
-        elApplyStatusSwitch.classList.add('is-pending');
-        elApplyStatusSwitch.title = t('tooltipPending');
-      }
-    }
   }
 
   /**
@@ -599,7 +598,7 @@
    */
   function formatCodecLabel(mimeString) {
     if (!mimeString || mimeString === 'unknown') {
-      return t('codecDefault');
+      return t('codecUnknown');
     }
     const lower = mimeString.toLowerCase();
     if (lower.includes('vp09.00') || lower.includes('vp9')) {
@@ -615,29 +614,28 @@
   }
 
   /**
-   * Updates dashboard telemetry cards with live buffer cushion, frame drop rate, and CDN throughput
+   * Updates dashboard telemetry cards with live buffer cushion, frame drop rate, and Drop Guard state
    */
   function renderDashboardState(data) {
     if (!data) {
       return;
     }
-    if (data.networkSummary) {
-      lastNetworkSummary = data.networkSummary;
-    }
     lastDashboardData = data;
 
     const player = data.playerTelemetry;
-    const net = data.networkSummary || lastNetworkSummary;
 
     if (!player || player.hasActiveVideo === false || player.resolution === 'N/A') {
       if (elMetricResolution) {
         elMetricResolution.textContent = t('metricIdle');
       }
       if (elMetricCodec) {
-        elMetricCodec.textContent = 'Codec: N/A';
+        elMetricCodec.textContent = `Codec: ${t('codecUnknown')}`;
       }
       if (elMetricBuffer) {
         elMetricBuffer.textContent = `0.0s (${t('metricIdle')})`;
+      }
+      if (elDropGuardBadge) {
+        elDropGuardBadge.style.display = 'none';
       }
       if (elBufferBarFill) {
         elBufferBarFill.style.width = '0%';
@@ -650,7 +648,6 @@
     const isPaused = Boolean(player.isPaused);
     const bufSec = Math.max(0, Number(player.bufferAheadSec || 0));
     const dropPct = Math.max(0, Number(player.dropRatePercent || 0));
-    const mbps = net && typeof net.avgThroughputMbps === 'number' ? net.avgThroughputMbps : 0;
 
     if (elMetricResolution) {
       const resText =
@@ -667,10 +664,19 @@
     if (elMetricBuffer) {
       if (isPaused) {
         elMetricBuffer.textContent = `${bufSec.toFixed(1)}s [${t('metricPaused')}]`;
-      } else if (mbps > 0) {
-        elMetricBuffer.textContent = `${bufSec.toFixed(1)}s • ${mbps.toFixed(1)} Mbps`;
       } else {
         elMetricBuffer.textContent = `${bufSec.toFixed(1)}s • Drops: ${dropPct.toFixed(1)}%`;
+      }
+    }
+
+    if (elDropGuardBadge) {
+      if (player.dropGuardActive) {
+        const effQuality = player.effectiveQuality || player.currentQuality;
+        const effLabel = QUALITY_LABELS[effQuality] || effQuality || qLabel;
+        elDropGuardBadge.textContent = `${t('dropGuardChip')} → ${effLabel}`;
+        elDropGuardBadge.style.display = 'inline-flex';
+      } else {
+        elDropGuardBadge.style.display = 'none';
       }
     }
 
@@ -774,12 +780,19 @@
         rawItem.ext === 'm4a' ||
         (rawItem.label && rawItem.label.toLowerCase().includes('áudio'));
 
+      const resolvedExt =
+        rawItem.type === 'hls'
+          ? 'mp4'
+          : rawItem.ext === 'webm'
+            ? 'webm'
+            : rawItem.ext || 'mp4';
+
       if (!deduplicatedMap.has(key)) {
         deduplicatedMap.set(
           key,
           Object.assign({}, rawItem, {
             displayTitle: cleanTitle,
-            ext: rawItem.type === 'hls' ? 'mp4' : 'mp4',
+            ext: resolvedExt,
             audioUrl: rawItem.audioUrl || (isAudioOnly ? rawItem.url : null)
           })
         );
@@ -795,7 +808,7 @@
           }
           existing.url = rawItem.url;
           existing.type = rawItem.type === 'hls' ? 'hls' : 'mp4';
-          existing.ext = 'mp4';
+          existing.ext = resolvedExt;
           if (rawItem.quality && rawItem.quality !== 'Audio' && rawItem.quality !== 'Video') {
             existing.quality = rawItem.quality;
           }
@@ -811,8 +824,8 @@
       card.id = `card-${item.id}`;
 
       const isHls = item.type === 'hls';
-      const badgeClass = isHls ? 'hls' : 'mp4';
-      const extLabel = isHls ? 'HLS M3U8' : 'MP4';
+      const badgeClass = isHls ? 'hls' : (item.ext === 'webm' ? 'webm' : 'mp4');
+      const extLabel = isHls ? 'HLS M3U8' : (item.ext === 'webm' ? 'WEBM' : 'MP4');
       const hasValidQuality =
         item.quality && item.quality !== 'Audio' && item.quality !== 'Video';
       const badgeText = isHls
@@ -822,7 +835,16 @@
           : extLabel;
 
       const displayTitle = item.displayTitle;
-      const currentFmt = cardSelectedFormats.get(item.id) || 'mp4';
+      const hasAudioTrack = Boolean(item.audioUrl);
+      const currentFmt = hasAudioTrack ? (cardSelectedFormats.get(item.id) || 'mp4') : 'mp4';
+
+      const formatPillsHtml = hasAudioTrack
+        ? `
+          <div class="format-pill-group" role="group" aria-label="Format Selector">
+            <button type="button" class="format-pill-btn ${currentFmt === 'mp4' ? 'active' : ''}" data-format="mp4" data-item-id="${item.id}">MP4</button>
+            <button type="button" class="format-pill-btn ${currentFmt === 'mp3' ? 'active' : ''}" data-format="mp3" data-item-id="${item.id}">MP3</button>
+          </div>`
+        : '';
 
       card.innerHTML = `
         <div class="media-header">
@@ -830,10 +852,7 @@
           <span class="badge-tag ${badgeClass}">${escapeHtml(badgeText)}</span>
         </div>
         <div class="media-actions-row">
-          <div class="format-pill-group" role="group" aria-label="Format Selector">
-            <button type="button" class="format-pill-btn ${currentFmt === 'mp4' ? 'active' : ''}" data-format="mp4" data-item-id="${item.id}">MP4</button>
-            <button type="button" class="format-pill-btn ${currentFmt === 'mp3' ? 'active' : ''}" data-format="mp3" data-item-id="${item.id}">MP3</button>
-          </div>
+          ${formatPillsHtml}
           <button type="button" class="btn-download" id="btn-${item.id}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -842,6 +861,7 @@
             </svg>
             <span id="btn-text-${item.id}">${escapeHtml(currentFmt === 'mp3' ? t('dlBtnAudio') : t('dlBtnDownload'))}</span>
           </button>
+          <button type="button" class="btn-cancel-download" id="cancel-${item.id}" style="display: none;">${escapeHtml(t('dlBtnCancel'))}</button>
         </div>
         <div class="progress-container" id="prog-wrap-${item.id}">
           <div class="progress-bar-bg">
@@ -855,31 +875,140 @@
         <div class="status-error" id="err-${item.id}" style="display: none;"></div>
       `;
 
-      const pillButtons = card.querySelectorAll('.format-pill-btn');
-      pillButtons.forEach(function (pill) {
-        pill.addEventListener('click', function () {
-          const selectedFmt = pill.getAttribute('data-format') || 'mp4';
-          cardSelectedFormats.set(item.id, selectedFmt);
-          pillButtons.forEach(function (p) {
-            p.classList.toggle('active', p === pill);
+      if (hasAudioTrack) {
+        const pillButtons = card.querySelectorAll('.format-pill-btn');
+        pillButtons.forEach(function (pill) {
+          pill.addEventListener('click', function () {
+            const selectedFmt = pill.getAttribute('data-format') || 'mp4';
+            cardSelectedFormats.set(item.id, selectedFmt);
+            pillButtons.forEach(function (p) {
+              p.classList.toggle('active', p === pill);
+            });
+            const btnTextSpan = card.querySelector(`#btn-text-${item.id}`);
+            if (btnTextSpan) {
+              btnTextSpan.textContent = selectedFmt === 'mp3' ? t('dlBtnAudio') : t('dlBtnDownload');
+            }
           });
-          const btnTextSpan = card.querySelector(`#btn-text-${item.id}`);
-          if (btnTextSpan) {
-            btnTextSpan.textContent = selectedFmt === 'mp3' ? t('dlBtnAudio') : t('dlBtnDownload');
-          }
         });
-      });
+      }
 
       const btn = card.querySelector(`#btn-${item.id}`);
       if (btn) {
         btn.addEventListener('click', function () {
-          const selectedFmt = cardSelectedFormats.get(item.id) || 'mp4';
+          const selectedFmt = hasAudioTrack ? (cardSelectedFormats.get(item.id) || 'mp4') : 'mp4';
           handleDownloadClick(item, displayTitle, selectedFmt);
+        });
+      }
+
+      const cancelBtn = card.querySelector(`#cancel-${item.id}`);
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () {
+          if (!activeTabInfo || typeof activeTabInfo.id !== 'number') {
+            return;
+          }
+          chrome.tabs.sendMessage(
+            activeTabInfo.id,
+            { action: 'CANCEL_HLS_DOWNLOAD' },
+            function () {
+              void chrome.runtime.lastError;
+              activeDownloads.delete(item.url);
+              cancelBtn.style.display = 'none';
+              if (btn) {
+                btn.disabled = false;
+                const span = btn.querySelector('span');
+                const selectedFmt = hasAudioTrack ? (cardSelectedFormats.get(item.id) || 'mp4') : 'mp4';
+                if (span) {
+                  span.textContent = selectedFmt === 'mp3' ? t('dlBtnAudio') : t('dlBtnDownload');
+                }
+              }
+              const progWrap = document.getElementById(`prog-wrap-${item.id}`);
+              if (progWrap) {
+                progWrap.style.display = 'none';
+              }
+            }
+          );
         });
       }
 
       elDownloaderMediaList.appendChild(card);
     });
+
+    restoreActiveHlsDownloadState(uniqueItems);
+  }
+
+  /**
+   * Queries the active tab for any in-progress HLS download and restores its progress & cancel UI
+   * @param {Array<object>} uniqueItems
+   */
+  function restoreActiveHlsDownloadState(uniqueItems) {
+    if (!activeTabInfo || typeof activeTabInfo.id !== 'number' || !chrome || !chrome.tabs) {
+      return;
+    }
+
+    chrome.tabs.sendMessage(
+      activeTabInfo.id,
+      { action: 'GET_HLS_DOWNLOAD_STATE' },
+      function (resp) {
+        if (chrome.runtime.lastError || !resp) {
+          return;
+        }
+        const dlState = resp.state && typeof resp.state === 'object' ? resp.state : resp;
+        if (!dlState.active || !dlState.url) {
+          return;
+        }
+
+        const matchedItem = uniqueItems.find(function (it) {
+          return it.url === dlState.url;
+        });
+        if (!matchedItem) {
+          return;
+        }
+
+        const itemId = matchedItem.id;
+        const isMp3 = dlState.format === 'mp3';
+        activeDownloads.set(matchedItem.url, itemId);
+
+        const btn = document.getElementById(`btn-${itemId}`);
+        const cancelBtn = document.getElementById(`cancel-${itemId}`);
+        const progWrap = document.getElementById(`prog-wrap-${itemId}`);
+        const progFill = document.getElementById(`prog-fill-${itemId}`);
+        const progText = document.getElementById(`prog-text-${itemId}`);
+        const progPct = document.getElementById(`prog-pct-${itemId}`);
+
+        if (btn) {
+          btn.disabled = true;
+          const span = btn.querySelector('span');
+          if (span) {
+            span.textContent = isMp3 ? t('dlBtnDownloadingAudio') : t('dlBtnDownloading');
+          }
+        }
+        if (cancelBtn) {
+          cancelBtn.style.display = 'inline-flex';
+        }
+        if (progWrap) {
+          progWrap.style.display = 'block';
+        }
+        const pct =
+          dlState.progress && typeof dlState.progress.percent === 'number'
+            ? dlState.progress.percent
+            : 2;
+        const statusText =
+          dlState.progress && dlState.progress.text
+            ? dlState.progress.text
+            : isMp3
+              ? t('dlBtnDownloadingAudio')
+              : t('dlBtnDownloading');
+        if (progFill) {
+          progFill.style.width = `${pct}%`;
+        }
+        if (progPct) {
+          progPct.textContent = `${pct}%`;
+        }
+        if (progText) {
+          progText.textContent = statusText;
+        }
+      }
+    );
   }
 
   /**
@@ -908,6 +1037,7 @@
 
     const isMp3 = selectedFormat === 'mp3';
     const btn = document.getElementById(`btn-${item.id}`);
+    const cancelBtn = document.getElementById(`cancel-${item.id}`);
     const progWrap = document.getElementById(`prog-wrap-${item.id}`);
     const progFill = document.getElementById(`prog-fill-${item.id}`);
     const progText = document.getElementById(`prog-text-${item.id}`);
@@ -925,6 +1055,9 @@
         if (span) {
           span.textContent = isMp3 ? t('dlBtnDownloadingAudio') : t('dlBtnDownloading');
         }
+      }
+      if (cancelBtn) {
+        cancelBtn.style.display = 'inline-flex';
       }
       if (progWrap) {
         progWrap.style.display = 'block';
@@ -951,6 +1084,10 @@
         },
         function (response) {
           if (chrome.runtime.lastError) {
+            activeDownloads.delete(item.url);
+            if (cancelBtn) {
+              cancelBtn.style.display = 'none';
+            }
             showDownloadError(item.id, t('dlErrRefresh'));
             if (btn) {
               btn.disabled = false;
@@ -960,6 +1097,10 @@
               }
             }
           } else if (response && !response.success) {
+            activeDownloads.delete(item.url);
+            if (cancelBtn) {
+              cancelBtn.style.display = 'none';
+            }
             showDownloadError(item.id, response.error || 'Download failed to start.');
             if (btn) {
               btn.disabled = false;
@@ -1134,6 +1275,7 @@
       }
 
       const btn = document.getElementById(`btn-${itemId}`);
+      const cancelBtn = document.getElementById(`cancel-${itemId}`);
       const progFill = document.getElementById(`prog-fill-${itemId}`);
       const progText = document.getElementById(`prog-text-${itemId}`);
       const progPct = document.getElementById(`prog-pct-${itemId}`);
@@ -1152,6 +1294,9 @@
       }
 
       if (msg.action === 'HLS_DOWNLOAD_COMPLETE') {
+        if (cancelBtn) {
+          cancelBtn.style.display = 'none';
+        }
         if (progFill) {
           progFill.style.width = '100%';
         }
@@ -1177,6 +1322,9 @@
       }
 
       if (msg.action === 'HLS_DOWNLOAD_ERROR') {
+        if (cancelBtn) {
+          cancelBtn.style.display = 'none';
+        }
         showDownloadError(itemId, msg.error || 'Download error.');
         if (btn) {
           btn.disabled = false;
@@ -1234,9 +1382,6 @@
       chrome.runtime.sendMessage({ type: 'MQ4K_GET_DASHBOARD_STATE', tabId: tabId }, function (response) {
         if (chrome.runtime.lastError || !response || !response.ok) {
           return;
-        }
-        if (response.networkSummary) {
-          lastNetworkSummary = response.networkSummary;
         }
         if (
           typeof response.mediaCount === 'number' &&
@@ -1343,9 +1488,13 @@
     });
   }
 
-  // Bind Control Listeners
+  // Master Switch applies & saves immediately
+  if (elToggleEnabled) {
+    elToggleEnabled.addEventListener('change', applyConfigurationNow);
+  }
+
+  // Bind Control Listeners (pending indicator on Apply Now)
   [
-    elToggleEnabled,
     elSelectQuality,
     elSelectBufferTarget,
     elToggleParallelPrefetch,
@@ -1363,9 +1512,6 @@
 
   if (elBtnForceNow) {
     elBtnForceNow.addEventListener('click', applyConfigurationNow);
-  }
-  if (elApplyStatusSwitch) {
-    elApplyStatusSwitch.addEventListener('click', applyConfigurationNow);
   }
 
   // Initialization

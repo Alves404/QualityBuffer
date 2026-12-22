@@ -1,16 +1,31 @@
 /**
- * My Quality 4k - Media & HLS Downloader Utilities
+ * QualityBuffer v2.3.1 - Media & HLS Downloader Utilities
+ *
+ * Conceived and architected by Joao Vitor Magalhaes Alves (@Alves404).
+ * AI tools assisted with development and code review under human direction.
  *
  * URL token preservation (V12 resolveSecureUrl), AES-128 IV parsing,
- * filename sanitization, byte formatting, and non-blocking event-loop yielding.
+ * filename sanitization, byte formatting, default configuration,
+ * and non-blocking event-loop yielding.
  *
- * Assisted engineering by Gemini 4 Argon (Google Antigravity).
  * License: GPL-3.0
  */
 
 'use strict';
 
 const DownloaderUtils = {
+  DEFAULT_CONFIG: Object.freeze({
+    enabled: true,
+    targetQuality: 'hd2160',
+    stabilityProfile: 'balanced',
+    parallelPrefetch: true,
+    blockAV1: true,
+    blockHDR60: true,
+    block60fps: false,
+    stabilizeBuffer: true,
+    disableAmbientMode: true,
+    smartDropGuard: true
+  }),
   /**
    * Resolves a relative URL against a base URL while preserving CDN authentication
    * query parameters and signed tokens from the base URL (V12 pattern).
@@ -138,42 +153,6 @@ const DownloaderUtils = {
         .replace(/[?&]rbuf=[^&]+/g, '')
         .replace(/[?&]sq=[^&]+/g, '');
     }
-  },
-
-  /**
-   * Returns metadata and user-friendly labels for YouTube itags and formats.
-   * @param {string|number} itag
-   * @param {string} [mime=""]
-   * @returns {{ quality: string, label: string, ext: string, isMuxed: boolean } | null}
-   */
-  classifyYouTubeItag(itag, mime = '') {
-    const tagStr = String(itag || '');
-    const ITAG_MAP = {
-      '18': { quality: '360p', label: 'YouTube MP4 (360p - Áudio + Vídeo)', ext: 'mp4', isMuxed: true },
-      '22': { quality: '720p HD', label: 'YouTube MP4 (720p HD - Áudio + Vídeo)', ext: 'mp4', isMuxed: true },
-      '137': { quality: '1080p', label: 'YouTube 1080p Full HD (MP4 - Vídeo)', ext: 'mp4', isMuxed: false },
-      '136': { quality: '720p', label: 'YouTube 720p HD (MP4 - Vídeo)', ext: 'mp4', isMuxed: false },
-      '135': { quality: '480p', label: 'YouTube 480p (MP4 - Vídeo)', ext: 'mp4', isMuxed: false },
-      '248': { quality: '1080p', label: 'YouTube 1080p Full HD (WebM - Vídeo)', ext: 'webm', isMuxed: false },
-      '271': { quality: '1440p 2K', label: 'YouTube 1440p 2K (WebM - Vídeo)', ext: 'webm', isMuxed: false },
-      '313': { quality: '2160p 4K', label: 'YouTube 2160p 4K (WebM - Vídeo)', ext: 'webm', isMuxed: false },
-      '315': { quality: '2160p 4K 60fps', label: 'YouTube 2160p 4K 60fps (WebM - Vídeo)', ext: 'webm', isMuxed: false },
-      '140': { quality: 'Audio', label: 'YouTube Áudio (M4A / AAC 128kbps)', ext: 'm4a', isMuxed: false },
-      '251': { quality: 'Audio', label: 'YouTube Áudio (WebM / Opus 160kbps)', ext: 'webm', isMuxed: false }
-    };
-    if (ITAG_MAP[tagStr]) {
-      return ITAG_MAP[tagStr];
-    }
-    const lowerMime = (mime || '').toLowerCase();
-    if (lowerMime.startsWith('audio/')) {
-      const ext = lowerMime.includes('webm') ? 'webm' : 'm4a';
-      return { quality: 'Audio', label: `YouTube Áudio (${ext.toUpperCase()})`, ext: ext, isMuxed: false };
-    }
-    if (lowerMime.startsWith('video/')) {
-      const ext = lowerMime.includes('webm') ? 'webm' : 'mp4';
-      return { quality: 'Video', label: `YouTube Vídeo (${ext.toUpperCase()})`, ext: ext, isMuxed: false };
-    }
-    return null;
   }
 };
 

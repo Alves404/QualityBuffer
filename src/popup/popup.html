@@ -34,15 +34,15 @@
     </div>
   </header>
 
-  <nav class="tab-nav">
-    <button type="button" class="tab-btn active" data-tab="tab-dashboard" data-i18n="tabControls">Controls</button>
-    <button type="button" class="tab-btn" data-tab="tab-about" data-i18n="tabAbout">About &amp; Credits</button>
+  <nav class="tab-nav" role="tablist">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-dashboard" data-tab="tab-dashboard" data-i18n="tabControls">Controls</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-about" data-tab="tab-about" data-i18n="tabAbout">About &amp; Credits</button>
   </nav>
 
   <main class="tab-container">
     <!-- TAB 1: DASHBOARD & CONTROLS -->
-    <section id="tab-dashboard" class="tab-panel active">
-      <div class="metrics-grid">
+    <section id="tab-dashboard" class="tab-panel active" role="tabpanel">
+      <div class="metrics-grid" aria-live="polite">
         <div class="metric-card">
           <span class="metric-label" data-i18n="metricResLabel">Resolution / Stream</span>
           <strong class="metric-value" id="metric-resolution">Waiting...</strong>
@@ -51,6 +51,7 @@
         <div class="metric-card">
           <span class="metric-label" data-i18n="metricBufLabel">Buffer &amp; Stability</span>
           <strong class="metric-value" id="metric-buffer">0.0 s (Idle)</strong>
+          <span class="drop-guard-chip" id="drop-guard-badge" style="display: none;"></span>
           <div class="buffer-bar-track">
             <div class="buffer-bar-fill" id="buffer-bar-fill"></div>
           </div>
@@ -213,7 +214,7 @@
     </section>
 
     <!-- TAB 2: ABOUT & CREDITS -->
-    <section id="tab-about" class="tab-panel">
+    <section id="tab-about" class="tab-panel" role="tabpanel">
       <div class="about-card">
         <h2 data-i18n="aboutArchTitle">Human Architecture &amp; System Design v2.3.1</h2>
         <p data-i18n="aboutArchBody">

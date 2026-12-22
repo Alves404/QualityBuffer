@@ -1,5 +1,5 @@
 /**
- * QualityBuffer v2.3.0 - YouTube Playback Stability & Hardware Codec Engine (MAIN World)
+ * QualityBuffer v2.3.1 - YouTube Playback Stability & Hardware Codec Engine (MAIN World)
  *
  * Conceived and architected by Joao Vitor Magalhaes Alves (@Alves404).
  * AI tools acted exclusively as development and code review assistants under human direction.
@@ -33,10 +33,7 @@
     enabled: true,
     targetQuality: 'hd2160',
     stabilityProfile: 'balanced',
-    targetBufferSec: 120,
-    deepPreBuffer: true,
     parallelPrefetch: true,
-    headstartBoost: false,
     blockAV1: true,
     blockHDR60: true,
     block60fps: false,
@@ -101,6 +98,8 @@
     lastObservedCurrentTime: -1,
     baselineTotalFrames: 0,
     baselineDroppedFrames: 0,
+    lastTelemetrySignature: null,
+    hiddenTickCounter: 0,
     preconnectedOrigins: new Set(),
     boundPlayers: new WeakSet(),
     boundVideos: new WeakSet()
@@ -748,11 +747,17 @@
   }
 
   /**
-   * Toggles CSS Ambient Mode / GPU Blur saver attribute on documentElement
+   * Toggles CSS enabled & Ambient Mode / GPU Blur saver attributes on documentElement
    */
   function optimizePlayerDOM() {
     const root = document.documentElement;
     if (root) {
+      if (state.config.enabled) {
+        root.setAttribute('data-mq4k-enabled', 'true');
+      } else {
+        root.removeAttribute('data-mq4k-enabled');
+      }
+
       const shouldDisableAmbient =
         state.config.enabled &&
         (state.config.disableAmbientMode || state.config.stabilityProfile === 'gpu_saver');
@@ -766,9 +771,19 @@
 
   /**
    * Periodic Monitor Cycle: Evaluates watch state, buffer health, frame drop guard,
-   * and dispatches read-only telemetry to the Popup UI.
+   * and dispatches read-only telemetry to the Popup UI when forced or state meaningfully changed.
+   * @param {boolean} [forceDispatch=false]
    */
-  function runMonitorCycle() {
+  function runMonitorCycle(forceDispatch) {
+    if (document.hidden && !forceDispatch) {
+      state.hiddenTickCounter = (state.hiddenTickCounter + 1) % 5;
+      if (state.hiddenTickCounter !== 0) {
+        return;
+      }
+    } else {
+      state.hiddenTickCounter = 0;
+    }
+
     const player = document.getElementById('movie_player');
     const video =
       (player && player.querySelector('video.html5-main-video')) ||
@@ -899,11 +914,11 @@
       videoMimeType:
         state.activeMimeTypes.video && state.activeMimeTypes.video !== 'unknown'
           ? state.activeMimeTypes.video
-          : 'vp09.00',
+          : 'unknown',
       audioMimeType:
         state.activeMimeTypes.audio && state.activeMimeTypes.audio !== 'unknown'
           ? state.activeMimeTypes.audio
-          : 'opus',
+          : 'unknown',
       blockedCodecChecks: state.stats.blockedCodecChecks,
       microGapsRecovered: state.stats.microGapsRecovered,
       qualityEnforcements: state.stats.qualityEnforcements,
@@ -911,7 +926,24 @@
       dropGuardActive: state.dropGuardTriggered
     };
 
-    window.dispatchEvent(new CustomEvent('MQ4K_PLAYER_METRICS', { detail: payload }));
+    const bufferBucket = Math.round(payload.bufferAheadSec / 2) * 2;
+    const telemetrySignature = [
+      payload.videoId || '',
+      payload.hasActiveVideo ? '1' : '0',
+      payload.isPaused ? '1' : '0',
+      payload.playbackErrorDetected ? '1' : '0',
+      payload.currentQuality,
+      payload.effectiveQuality,
+      payload.dropGuardActive ? '1' : '0',
+      payload.videoMimeType,
+      payload.resolution,
+      bufferBucket
+    ].join('|');
+
+    if (forceDispatch || telemetrySignature !== state.lastTelemetrySignature) {
+      state.lastTelemetrySignature = telemetrySignature;
+      window.dispatchEvent(new CustomEvent('MQ4K_PLAYER_METRICS', { detail: payload }));
+    }
   }
 
   // Listen for configuration updates from the ISOLATED world content-controller
@@ -962,10 +994,10 @@
       state.qualityAppliedForVideo = state.lastVideoId;
     }
 
-    runMonitorCycle();
+    runMonitorCycle(true);
   });
 
-  // Bootstrap safe v2.3.0 modules at document_start
+  // Bootstrap safe v2.3.1 modules at document_start
   seedYouTubeQualityStorage(state.config.targetQuality);
   installSafeCodecHints();
   installPassiveMimeInspector();
@@ -974,12 +1006,16 @@
   // Hook YouTube SPA navigation events cleanly
   window.addEventListener('yt-navigate-finish', function () {
     seedYouTubeQualityStorage(state.config.targetQuality);
-    setTimeout(runMonitorCycle, 200);
+    setTimeout(function () {
+      runMonitorCycle(true);
+    }, 200);
   });
 
   window.addEventListener('MQ4K_FORCE_MONITOR_CYCLE', function () {
-    runMonitorCycle();
+    runMonitorCycle(true);
   });
 
-  setInterval(runMonitorCycle, 800);
+  setInterval(function () {
+    runMonitorCycle(false);
+  }, 800);
 })();
